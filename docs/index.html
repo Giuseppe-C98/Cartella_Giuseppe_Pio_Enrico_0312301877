@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PW 23 · Percorsi di consegna del pastificio inPasta (Sciara, PA)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="testata">
+  <div class="contenitore">
+    <p class="occhiello">Project Work 23 · CdS Informatica per le Aziende Digitali (L-31) · Università Telematica Pegaso</p>
+    <h1>Pianificazione e confronto economico dei percorsi di consegna di un'impresa agroalimentare</h1>
+    <p class="sottotitolo">Caso di studio: pastificio artigianale <b>inPasta</b>, Sciara (PA). Un deposito, cinque clienti, due configurazioni di flotta, risolte per enumerazione completa.</p>
+    <nav>
+      <a href="#contesto">Contesto</a><a href="#parametri">Dati e parametri</a><a href="#percorsi">Percorsi ottimi</a><a href="#economia">Confronto economico</a><a href="#sensitivita">Sensitività</a><a href="#metodo">Metodo</a>
+    </nav>
+  </div>
+</header>
+
+<main class="contenitore">
+
+<section id="contesto">
+  <h2>1. Contesto</h2>
+  <div class="due-col">
+    <div>
+      <h3>L'impresa</h3>
+      <p>inPasta è un pastificio artigianale nato nel 2005 a Sciara, piccolo comune della provincia di Palermo, dall'iniziativa di una famiglia di panificatori. Produce pasta trafilata al bronzo con grano coltivato in Sicilia: formati della tradizione come anelletti, busiate, calamarata e caserecce, anche aromatizzati (limone, nero di seppia, peperoncino), sia freschi sia secchi.</p>
+      <h3>Clientela e prodotti distribuiti</h3>
+      <p>Oltre alla vendita online ai privati, l'impresa rifornisce clienti professionali del territorio: ristoranti, gastronomie, botteghe alimentari e minimarket. Per questi clienti la consegna diretta con mezzi propri o noleggiati è la scelta abituale, perché le quantità per singolo punto vendita sono contenute e la pasta fresca richiede tempi brevi e catena del freddo (0–4 °C).</p>
+    </div>
+    <div>
+      <h3>Il contesto logistico</h3>
+      <p>Sciara si trova nell'entroterra tra Termini Imerese e Cerda, a ridosso dello svincolo dell'A19 Palermo–Catania e vicino all'A20 Palermo–Messina. Il bacino servito comprende il polo commerciale di Termini Imerese, i centri collinari (Caccamo, Cerda), la costa tirrenica verso Palermo (Trabia) e la località turistica di Cefalù, che pesa molto per volumi ma è la più lontana.</p>
+      <h3>Il problema</h3>
+      <p>Ogni giro parte dal deposito, serve una volta ciascun cliente e rientra. Si confrontano due configurazioni: <b>scenario 1</b>, un furgone grande che serve tutti (problema del commesso viaggiatore, TSP); <b>scenario 2</b>, due furgoni piccoli identici che, per capacità, devono dividersi i clienti (Vehicle Routing Problem capacitato).</p>
+    </div>
+  </div>
+</section>
+
+<section id="parametri">
+  <h2>2. Dati dell'istanza e parametri modificabili</h2>
+  <p class="intro">Tutti i valori qui sotto sono modificabili. Ogni modifica ripete subito l'enumerazione completa e aggiorna percorsi, costi e grafici. Le matrici sono simmetriche: modificando una cella si aggiorna anche quella speculare.</p>
+  <div class="barra-comandi">
+    <label>Criterio di ottimizzazione dei percorsi
+      <select id="criterio"><option value="distanze_km">Distanza minima (km)</option><option value="tempi_min">Tempo di guida minimo (min)</option><option value="costo">Costo variabile minimo (€)</option></select>
+    </label>
+    <button id="reset" type="button">Ripristina i valori iniziali</button>
+  </div>
+  <div class="griglia-param">
+    <div class="scheda">
+      <h3>Nodi e quantità da consegnare</h3>
+      <table id="tab-clienti" class="tab"><thead><tr><th></th><th>Località</th><th>Ruolo</th><th>Quantità (kg)</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="scheda">
+      <h3>Veicoli</h3>
+      <div class="veicoli"><div id="veicolo-S1" class="campi"></div><div id="veicolo-S2" class="campi"></div></div>
+    </div>
+    <div class="scheda">
+      <h3>Costi unitari e tempi</h3>
+      <div id="costi-unitari" class="campi"></div>
+    </div>
+  </div>
+  <div class="due-col">
+    <div class="scheda"><h3>Distanze stradali (km)</h3><div class="scorre"><table id="mat-distanze_km" class="mat"></table></div></div>
+    <div class="scheda"><h3>Tempi di guida (minuti)</h3><div class="scorre"><table id="mat-tempi_min" class="mat"></table></div></div>
+  </div>
+  <p class="nota">Fonte delle distanze: km e minuti dei percorsi stradali più rapidi tra i centri abitati (OpenStreetMap/OSRM, con verifica su Google Maps), resi simmetrici come media di andata e ritorno. Poiché si usa il percorso più rapido e non il più corto, la matrice non rispetta sempre la disuguaglianza triangolare (Cerda–Trabia: 33 km diretti, 24 passando da Termini Imerese); questi archi non compaiono nelle soluzioni ottime. Tariffe di noleggio: listino giornaliero Europcar per furgoni standard. Pedaggio: i collegamenti con Cefalù usano l'A20, con barriera a Buonfornello. Legenda sigle: SCI Sciara, TER Termini Imerese, CAC Caccamo, CER Cerda, TRA Trabia, CEF Cefalù.</p>
+  <div id="messaggi"></div>
+</section>
+
+<div id="risultati">
+<section id="percorsi">
+  <h2>3. Percorsi ottimi</h2>
+  <div class="due-col">
+    <div class="scheda">
+      <h3>Scenario 1 · un veicolo</h3>
+      <svg id="g1" class="grafo" role="img" aria-label="Grafo del percorso ottimo, scenario 1"></svg>
+      <div id="r1"></div>
+    </div>
+    <div class="scheda">
+      <h3>Scenario 2 · due veicoli identici</h3>
+      <svg id="g2" class="grafo" role="img" aria-label="Grafo dei percorsi ottimi, scenario 2"></svg>
+      <div id="r2"></div>
+    </div>
+  </div>
+  <details>
+    <summary>Le migliori soluzioni trovate dall'enumerazione</summary>
+    <div class="due-col">
+      <div><h4>Scenario 1 · prime 8 sequenze su 120</h4><table id="cl1" class="tab piccola"></table>
+        <p class="nota">Ogni giro compare due volte, nei due versi di percorrenza, perché la matrice è simmetrica.</p></div>
+      <div><h4>Scenario 2 · migliore soluzione per ciascuna ripartizione ammissibile</h4><table id="cl2" class="tab piccola"></table>
+        <p class="nota">I veicoli sono identici: ogni ripartizione compare anche con A e B scambiati.</p></div>
+    </div>
+  </details>
+</section>
+
+<section id="economia">
+  <h2>4. Confronto economico</h2>
+  <p id="verdetto" class="verdetto"></p>
+  <div class="due-col">
+    <div class="scheda"><h3>Composizione del costo giornaliero</h3><svg id="barre" class="barre" role="img" aria-label="Composizione dei costi"></svg></div>
+    <div class="scheda"><h3>Dettaglio</h3><table id="tab-costi" class="tab"></table></div>
+  </div>
+  <div class="scheda voci">
+    <h3>Perché queste voci di costo</h3>
+    <ul>
+      <li><b>Noleggio</b>: costo fisso giornaliero per veicolo. Raddoppiando i mezzi raddoppia, ed è la voce che decide il confronto.</li>
+      <li><b>Carburante</b>: km × consumo × prezzo del gasolio. Il furgone piccolo consuma meno al km, ma i due giri insieme percorrono più strada.</li>
+      <li><b>Usura e manutenzione</b>: pneumatici, olio e manutenzione ordinaria, proporzionali ai km.</li>
+      <li><b>Pedaggi</b>: i collegamenti con Cefalù passano dalla barriera A20 di Buonfornello. Entrambi gli scenari la attraversano due volte, quindi la voce non sposta il confronto.</li>
+      <li><b>Autisti</b>: un autista per veicolo, pagato per le ore di servizio (carico, guida, soste dai clienti). Con due veicoli si somma un secondo tempo di carico e la strada in più.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="sensitivita">
+  <h2>5. Convenienza al variare dei prezzi unitari</h2>
+  <p class="intro">Ottimizzando km o minuti, i percorsi ottimi dipendono solo da distanze e tempi e non cambiano al variare dei prezzi: cambia il loro costo. Le due rette mostrano il costo totale di ciascuno scenario e il loro incrocio è il punto di pareggio. La capacità del veicolo piccolo è diversa: cambia le soluzioni ammissibili, quindi per ogni valore la pagina ripete l'enumerazione completa.</p>
+  <div class="barra-comandi">
+    <label>Parametro da far variare <select id="parametro"></select></label>
+    <label>da <input id="smin" type="number" step="any"></label>
+    <label>a <input id="smax" type="number" step="any"></label>
+  </div>
+  <p id="sens-msg" class="msg err-testo"></p>
+  <div class="due-col larga-sx">
+    <div class="scheda"><svg id="linee" class="linee" role="img" aria-label="Costo totale dei due scenari al variare del parametro"></svg><p id="sens-testo" class="verdetto piccolo"></p></div>
+    <div class="scheda"><table id="tab-sens" class="tab piccola"></table></div>
+  </div>
+</section>
+</div>
+
+<section id="metodo">
+  <h2>6. Metodo di risoluzione</h2>
+  <div class="due-col">
+    <div>
+      <h3>Enumerazione completa</h3>
+      <p>Il problema è piccolo e si può risolvere esplorando tutte le soluzioni, senza euristiche né solutori. Nello <b>scenario 1</b> si generano tutte le 5! = 120 sequenze di visita dei clienti e si sceglie la più breve. Nello <b>scenario 2</b> ogni cliente viene assegnato al veicolo A o al veicolo B (2<sup>5</sup> = 32 assegnazioni). Si scartano quelle che superano la capacità di un veicolo o lasciano un veicolo vuoto. Per le altre si enumerano tutte le sequenze di ciascun sotto-giro e si tiene la combinazione con la distanza, il tempo o il costo variabile complessivo minimo.</p>
+      <p>A parità di valore si applica una regola di spareggio esplicita: prima il criterio secondario (tempo se si ottimizzano i km, km negli altri casi), poi i minori kg×minuti a bordo, cioè il minor tempo complessivo della merce nel furgone pesato per i kg, infine l'ordine lessicografico delle sequenze.</p>
+    </div>
+    <div>
+      <h3>Codice e riproducibilità</h3>
+      <p>Il solutore di riferimento è scritto in Python (<code>src/main.py</code>) e salva i risultati in <code>output/</code>. Questa pagina ripete lo stesso algoritmo in JavaScript, così l'utente può cambiare i parametri e vedere subito l'effetto. Le due implementazioni usano lo stesso ordine di enumerazione e la stessa regola di spareggio, quindi danno gli stessi risultati anche con dati modificati: lo verifica lo script <code>tests/parita_js.js</code>.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="contenitore">PW 23 · Tema 1 “La digitalizzazione dell'impresa” · Elaborato a fini didattici. I dati dell'istanza (quantità, capacità) sono ipotesi di lavoro.</div></footer>
+
+<script src="dati.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
